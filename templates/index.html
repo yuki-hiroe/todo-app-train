@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}TODOリスト{% endblock %}
+{% block content %}
+<div class="title-container">
+    <h1 class="text-center">TODOリスト</h1>
+    <!-- 新しいタスク追加フォーム -->
+    <form class="text-center" action="/" method="post">
+        <input type="text" name="content" placeholder="新しいタスクを入力..." required>
+        <button type="submit">追加</button>
+    </form>
+</div>
+<div class="todo-container">
+    <!-- TODOがある場合 -->
+    {% if todos %}
+    <form action="{{ url_for('delete_selected') }}" method="post" id="bulkDeleteForm">
+        <div class="todo-header">
+            <div class="select-all-container">
+                <label class="custom-checkbox">
+                    <input type="checkbox" class="custom-checkbox" id="selectAll" onchange="toggleAllCheckboxes()">
+                    <span class="checkmark"></span>
+                </label>
+                <span style="font-weight: 600; font-size: 16px;">すべて選択</span>
+            </div>
+            <button type="button" class="bulk-delete-btn" onclick="deleteSelected()">
+                選択した項目を削除
+            </button>
+        </div>
+
+        <ul class="todo-list">
+            {% for todo in todos %}
+            <li class="todo-item">
+                <label class="custom-checkbox todo-item-checkbox">
+                    <input type="checkbox" name="selected_todos" value="{{ todo.id }}" class="todo-checkbox">
+                    <span class="checkmark"></span>
+                </label>
+                <span class="todo-content">{{ todo.content }}</span>
+                <div class="todo-actions">
+                    <a href="{{ url_for('edit', id=todo.id) }}" class="action-btn edit-btn">編集</a>
+                    <form style="display:inline;" action="{{ url_for('delete', id=todo.id)}}" method="post" onsubmit="return confirmIndividualDelete(event, '{{ todo.content|e }}')">
+                        <button type="submit" class="action-btn delete-btn">削除</button>
+                    </form>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </form>
+    {% else %}
+    <!-- TODOが空の場合 -->
+    <div class="empty-state">
+        <div class="empty-icon">📝</div>
+        <div class="empty-text">タスクがありません</div>
+        <div class="empty-subtext">新しいタスクを追加してください</div>
+    </div>
+    {% endif %}
+</div>
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+{% endblock %}
+
+<script src="{{ url_for('static', filename='js/index.js') }}"></script>
+{% endblock %}
