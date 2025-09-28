@@ -1,14 +1,16 @@
-from flask import Flask, render_template, request, redirect, url_for, flash
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
+from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from datetime import datetime
+import os
 
 app = Flask(__name__)
-app.secret_key = "my_secret_key"
 
 # SQLAlchemyの設定
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///site.db"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+app.config["SECRET_KEY"] = os.urandom(32)
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 
@@ -20,6 +22,8 @@ class Todo(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     content = db.Column(db.String(200), nullable=False)
     date_created = db.Column(db.DateTime, default=datetime.now(), nullable=False)
+    is_completed = db.Column(db.Boolean, nullable=False, default=False)
+    date_completed = db.Column(db.DateTime, default=datetime.now(), nullable=False)
 
     def __repr__(self):
         return f"{self.content}"  # ✅ 修正
@@ -36,6 +40,7 @@ with app.app_context():
 # --------------------------
 # ルーティング
 # --------------------------
+# create
 @app.route("/", methods=["GET", "POST"])
 def index():
     if request.method == "POST":
@@ -82,34 +87,88 @@ def delete(id):
 def delete_selected():
     """選択されたTODOアイテムを一括削除"""
     selected_todos = request.form.getlist('selected_todos')
-    print(f"選択されたTodo IDs: {selected_todos}")  # ✅ デバッグログ
 
     if not selected_todos:
-        flash('削除する項目が選択されていません。', 'warning')
-        return redirect(url_for('index'))
+        #ステータスコード400 (Bad Request) とJSONメッセージを返す
+        return jsonify({"error": "削除する項目が選択されていません。"}), 400
 
     try:
-        # IDを整数に変換
-        todo_ids = [int(todo_id) for todo_id in selected_todos]
-
-        # 削除対象のTodoを取得（デバッグ用）
-        todos_to_delete = Todo.query.filter(Todo.id.in_(todo_ids)).all()
-        print(f"削除対象のTodos: {[f'ID={todo.id}, Content={todo.content}' for todo in todos_to_delete]}")
-
+        # IDを整数に変換し、無効なIDをチェック
+        todo_ids = []
+        for todo_id_str in selected_todos:
+            try:
+                todo_ids.append(int(todo_id_str))
+            except ValueError:
+                return jsonify({"error": f"無効なIDが検出されました: {todo_id_str}"}), 400
         # 削除実行
         deleted_count = Todo.query.filter(Todo.id.in_(todo_ids)).delete(synchronize_session=False)
         db.session.commit()
 
-        flash(f'{deleted_count}個のタスクを削除しました。', 'success')
-        print(f"削除完了: {deleted_count}個")
+        return jsonify({"message": f"{deleted_count}個のタスクが削除されました"}), 200
 
     except Exception as e:
         db.session.rollback()  # ✅ ロールバック追加
-        flash('削除中にエラーが発生しました。', 'error')
         print(f"一括削除エラー: {e}")
+        #ステータスコード500 (Internal Server Error) とエラーメッセージをJSONで返す
+        return jsonify({"error": "サーバー内部で削除エラーが発生しました。"}), 500
+
+#状態の更新
+@app.route('/success/<int:id>', methods=['POST'])
+def success(id):
+    """個別のTODOアイテムを完了する"""
+    try:
+        todo = Todo.query.get_or_404(id)
+        #完了状態への更新
+        todo.is_completed = True
+        #完了日時の記録
+        todo.date_completed = datetime.now()
+        print(f"完了対象:ID={id}, Content={todo.content}")
+
+        db.session.commit()
+
+        flash('タスクの完了登録ができました', 'success')
+        print(f"登録完了: ID={id}")
+
+    except Exception as e:
+        db.session.rollback()
+        flash('完了登録中にエラーが発生しました。', 'error')
+        print(f"登録エラー: {e}")
 
     return redirect(url_for('index'))
 
+@app.route('/success-selected', methods=['POST'])
+def success_selected():
+    """選択されたTodoアイテムを一括登録"""
+    selected_todos = request.form.getlist('selected_todos')
+
+    if not selected_todos:
+        return jsonify({"error": "登録する項目が選択されていません"}), 400
+
+    try:
+        todo_ids = []
+        for todo_id_str in selected_todos:
+            try:
+                todo_ids.append(int(todo_id_str))
+            except ValueError:
+                return jsonify({"error": f"無効なIDが検出されました: {todo_id_str}"}), 400
+        #登録実行(更新)
+        success_count = db.session.query(Todo).filter(Todo.id.in_(todo_ids)).update(
+            {
+                # is_completedをTrueに設定
+                Todo.is_completed: True,
+                # date_completedに現在時刻を記録
+                Todo.date_completed: datetime.now()
+            },
+            synchronize_session=False
+        )
+        db.session.commit()
+
+        return jsonify({"message": f"{success_count}個のタスクが完了しました"}), 200
+
+    except Exception as e:
+        db.session.rollback()
+        print(f"一括登録エラー: {e}")
+        return jsonify({"error": "サーバー内部で完了処理エラーが発生しました。"}), 500
 
 @app.route("/edit/<int:id>", methods=["GET", "POST"])
 def edit(id):
@@ -134,3 +193,4 @@ def edit(id):
 
 if __name__ == "__main__":
     app.run(debug=True)
+    CORS(app)

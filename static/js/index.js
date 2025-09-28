@@ -7,6 +7,59 @@ function toggleAllCheckboxes() {
     });
 }
 
+/* 完了したタスクをまとめて登録 */
+function successSelected() {
+    const checkedBoxes = document.querySelectorAll('.todo-checkbox:checked');
+
+    if (checkedBoxes.length === 0) {
+        alert('完了する項目を選択してください。');
+        return;
+    }
+
+    const selectedIds = []
+    const selectedTasks = Array.from(checkedBoxes).map(cb => {
+        //IDを収集
+        selectedIds.push(cb.value);
+
+        const todoItem = cb.closest('.todo-item');
+        const content = todoItem.querySelector('.todo-content').textContent;
+        return content.length > 20 ? content.substring(0, 20) + '...' : content;
+    });
+
+    let confirmMessage = `以下の${checkedBoxes.length}個のタスクを完了しますか？\n\n`;
+    selectedTasks.forEach((task, index) => {
+        confirmMessage += `${index + 1}. ${task}\n`;
+    });
+
+    if (!confirm(confirmMessage)) {
+        return;
+    }
+    // 2. FormDataを作成し、チェックボックスの情報を手動でセット
+    const formData = new FormData();
+    selectedIds.forEach(id => {
+        // Flaskの request.form.getlist('selected_todos') が受け取れるようにする
+        formData.append('selected_todos', id);
+    });
+    // 3. Fetch APIでサーバーに非同期送信
+    fetch(SUCCESS_SELECTED_URL, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => {
+        if (response.ok) {
+            // 成功したらページをリロードして、Flaskのフラッシュメッセージを再表示させる
+            window.location.reload();
+        } else {
+            alert('完了中にエラーが発生しました。');
+        }
+    })
+    .catch(error => {
+        console.error('通信エラー:', error);
+        alert('ネットワーク接続を確認してください。');
+    });
+}
+
+/* タスクをまとめて削除する */
 function deleteSelected() {
     const checkedBoxes = document.querySelectorAll('.todo-checkbox:checked');
 
@@ -16,10 +69,14 @@ function deleteSelected() {
     }
 
     // より詳細な確認メッセージ
+    const selectedIds = [];
     const selectedTasks = Array.from(checkedBoxes).map(cb => {
-    const todoItem = cb.closest('.todo-item');
-    const content = todoItem.querySelector('.todo-content').textContent;
-    return content.length > 20 ? content.substring(0, 20) + '...' : content;
+        //IDを収集
+        selectedIds.push(cb.value);
+
+        const todoItem = cb.closest('.todo-item');
+        const content = todoItem.querySelector('.todo-content').textContent;
+        return content.length > 20 ? content.substring(0, 20) + '...' : content;
     });
 
     let confirmMessage = `以下の${checkedBoxes.length}個のタスクを削除しますか？\n\n`;
@@ -27,12 +84,35 @@ function deleteSelected() {
         confirmMessage += `${index + 1}. ${task}\n`;
     });
 
-    if (confirm(confirmMessage)) {
-        document.getElementById('bulkDeleteForm').submit();
+    if (!confirm(confirmMessage)) {
+        return;
     }
+    // 2. FormDataを作成し、チェックボックスの情報を手動でセット
+    const formData = new FormData();
+    selectedIds.forEach(id => {
+        // Flaskの request.form.getlist('selected_todos') が受け取れるようにする
+        formData.append('selected_todos', id);
+    });
+    // 3. Fetch APIでサーバーに非同期送信
+    fetch(DELETE_SELECTED_URL, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => {
+        if (response.ok) {
+            // 成功したらページをリロードして、Flaskのフラッシュメッセージを再表示させる
+            window.location.reload();
+        } else {
+            alert('削除中にエラーが発生しました。');
+        }
+    })
+    .catch(error => {
+        console.error('通信エラー:', error);
+        alert('ネットワーク接続を確認してください。');
+    });
 }
 
-// 個別削除の確認処理を改善
+// 個別削除の確認処理
 function confirmIndividualDelete(event, taskContent) {
     const shortContent = taskContent.length > 30 ? taskContent.substring(0, 30) + '...' : taskContent;
     const message = `以下のタスクを削除しますか？\n\n${shortContent}`;
@@ -45,7 +125,7 @@ function confirmIndividualDelete(event, taskContent) {
 }
 
 // チェックボックスの状態に応じて全選択チェックボックスを更新
-document.addEventListener('change', function(e) {
+document.addEventListener('change', function (e) {
     if (e.target.classList.contains('todo-checkbox')) {
         const allCheckboxes = document.querySelectorAll('.todo-checkbox');
         const checkedCheckboxes = document.querySelectorAll('.todo-checkbox:checked');
@@ -64,7 +144,7 @@ document.addEventListener('change', function(e) {
 });
 
 // ページ読み込み時の初期化
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     // 一括削除ボタンの表示/非表示を制御
     const toggleBulkDeleteButton = () => {
         const checkedBoxes = document.querySelectorAll('.todo-checkbox:checked');
@@ -84,7 +164,7 @@ document.addEventListener('DOMContentLoaded', function() {
     };
 
     // チェックボックスの変更を監視
-    document.addEventListener('change', function(e) {
+    document.addEventListener('change', function (e) {
         if (e.target.classList.contains('todo-checkbox') || e.target.id === 'selectAll') {
             toggleBulkDeleteButton();
         }

@@ -5,8 +5,10 @@
     <h1 class="text-center">TODOリスト</h1>
     <!-- 新しいタスク追加フォーム -->
     <form class="text-center" action="/" method="post">
-        <input type="text" name="content" placeholder="新しいタスクを入力..." required>
-        <button type="submit">追加</button>
+        <label class="task-input-group">
+            <input type="text" name="content" class="task-input-field" placeholder="新しいタスクを入力..." required>
+        </label>
+        <button type="submit" class="action-btn add-btn">追加</button>
     </form>
 </div>
 <div class="todo-container">
@@ -21,29 +23,36 @@
                 </label>
                 <span style="font-weight: 600; font-size: 16px;">すべて選択</span>
             </div>
+            <button type="button" class="bulk-success-btn" onclick="successSelected()">
+                まとめて完了
+            </button>
             <button type="button" class="bulk-delete-btn" onclick="deleteSelected()">
-                選択した項目を削除
+                まとめて削除
             </button>
         </div>
-
-        <ul class="todo-list">
-            {% for todo in todos %}
-            <li class="todo-item">
-                <label class="custom-checkbox todo-item-checkbox">
-                    <input type="checkbox" name="selected_todos" value="{{ todo.id }}" class="todo-checkbox">
-                    <span class="checkmark"></span>
-                </label>
-                <span class="todo-content">{{ todo.content }}</span>
-                <div class="todo-actions">
-                    <a href="{{ url_for('edit', id=todo.id) }}" class="action-btn edit-btn">編集</a>
-                    <form style="display:inline;" action="{{ url_for('delete', id=todo.id)}}" method="post" onsubmit="return confirmIndividualDelete(event, '{{ todo.content|e }}')">
-                        <button type="submit" class="action-btn delete-btn">削除</button>
-                    </form>
-                </div>
-            </li>
-            {% endfor %}
-        </ul>
     </form>
+    <ul class="todo-list">
+        {% for todo in todos %}
+        <li class="todo-item">
+            <label class="custom-checkbox todo-item-checkbox">
+                <input type="checkbox" name="selected_todos" value="{{ todo.id }}" class="todo-checkbox">
+                <span class="checkmark"></span>
+            </label>
+            <span class="todo-content">{{ todo.content }}</span>
+            <div class="todo-actions">
+                <form style="display:inline;" action="{{ url_for('delete', id=todo.id)}}" method="post"
+                      onsubmit="return confirmIndividualDelete(e, '{{ todo.content|e }}')">
+                    <button type="submit" class="action-btn success-btn">完了</button>
+                </form>
+                <a href="{{ url_for('edit', id=todo.id) }}" class="action-btn edit-btn">編集</a>
+                <form style="display:inline;" action="{{ url_for('delete', id=todo.id)}}" method="post"
+                      onsubmit="return confirmIndividualDelete(e, '{{ todo.content|e }}')">
+                    <button type="submit" class="action-btn delete-btn">削除</button>
+                </form>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
     {% else %}
     <!-- TODOが空の場合 -->
     <div class="empty-state">
@@ -57,6 +66,13 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 {% endblock %}
+
+<script>
+    // ここで Jinja2 タグを使い、FlaskによってURLを展開させる
+    const DELETE_SELECTED_URL = "{{ url_for('delete_selected') }}";
+
+    const SUCCESS_SELECTED_URL = "{{ url_for('success_selected') }}";
+</script>
 
 <script src="{{ url_for('static', filename='js/index.js') }}"></script>
 {% endblock %}

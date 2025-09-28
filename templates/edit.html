@@ -2,9 +2,9 @@
 {% block title %}タスク編集{% endblock %}
 {% block content %}
 <h1 class="text-center">タスク編集</h1>
-<form action="{{ url_for('edit', id=task.id) }}" method="post">
+<form class="text-center" action="{{ url_for('edit', id=task.id) }}" method="post">
     <input type="text" name="content" value="{{ task.content }}" required>
-    <button type="submit">更新</button>
+    <button type="submit" class="action-btn update-btn">更新</button>
 </form>
 <br>
 <a href="{{ url_for('index') }}">戻る</a>
