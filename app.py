@@ -115,7 +115,7 @@ def delete_selected():
 #状態の更新
 @app.route('/success/<int:id>', methods=['POST'])
 def success(id):
-    """個別のTODOアイテムを完了する"""
+    """個別のTODOアイテムを更新する"""
     try:
         todo = Todo.query.get_or_404(id)
         #完了状態への更新
@@ -126,15 +126,12 @@ def success(id):
 
         db.session.commit()
 
-        flash('タスクの完了登録ができました', 'success')
-        print(f"登録完了: ID={id}")
+        return jsonify({"message": f"タスク '{todo.content}' を完了にしました。"}), 200
 
     except Exception as e:
         db.session.rollback()
-        flash('完了登録中にエラーが発生しました。', 'error')
         print(f"登録エラー: {e}")
-
-    return redirect(url_for('index'))
+        return jsonify({"error": "サーバー内部で完了処理エラーが発生しました。"}), 500
 
 @app.route('/success-selected', methods=['POST'])
 def success_selected():
