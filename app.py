@@ -58,8 +58,9 @@ def index():
             print(f"追加エラー: {e}")
             return redirect(url_for("index"))
     else:
-        todos = Todo.query.order_by(Todo.date_created).all()
-        return render_template("index.html", todos=todos)
+        todos = Todo.query.filter_by(is_completed=False).order_by(Todo.date_created).all()
+        completed_todos = Todo.query.filter_by(is_completed=True).order_by(Todo.date_completed.desc()).all()
+        return render_template("index.html", todos=todos, completed_todos=completed_todos)
 
 
 @app.route('/delete/<int:id>', methods=['POST'])
@@ -72,15 +73,12 @@ def delete(id):
         db.session.delete(todo)
         db.session.commit()
 
-        flash('タスクを削除しました。', 'success')
-        print(f"削除完了: ID={id}")  # ✅ デバッグログ
+        return jsonify({"message": f"タスク '{todo.content}' を削除しました。"}), 200
 
     except Exception as e:
         db.session.rollback()  # ✅ ロールバック追加
-        flash('削除中にエラーが発生しました。', 'error')
         print(f"削除エラー: {e}")
-
-    return redirect(url_for('index'))
+        return jsonify({"error": "サーバー内部で削除処理エラーが発生しました。"}), 500
 
 
 @app.route('/delete-selected', methods=['POST'])
@@ -177,13 +175,11 @@ def edit(id):
 
         try:
             db.session.commit()
-            flash('タスクを更新しました。', 'success')  # ✅ フラッシュメッセージ追加
-            return redirect(url_for('index'))
+            return jsonify({"message": f"タスク {id} を編集しました。"}), 200
         except Exception as e:
             db.session.rollback()  # ✅ ロールバック追加
-            flash('更新中にエラーが発生しました。', 'error')
             print(f"更新エラー: {e}")
-            return redirect(url_for('edit', id=id))
+            return jsonify({"error": "サーバー内部で編集処理エラーが発生しました。"}), 500
     else:
         return render_template("edit.html", task=task)
 
