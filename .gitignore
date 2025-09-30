@@ -1,0 +1,21 @@
+# 仮想環境
+venv/
+.venv/
+
+# Pythonキャッシュ
+__pycache__/
+*.pyc
+
+# IDE設定ファイル
+.idea/
+
+# Flask-Migrate (Alembic) データベース履歴
+migrations/
+
+# SQLite データベースファイル
+*.db
+*.sqlite
+*.sqlite3
+
+# 環境変数ファイル
+.env

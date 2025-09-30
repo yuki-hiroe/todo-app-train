@@ -3,7 +3,10 @@
 {% block content %}
 <h1 class="text-center">タスク編集</h1>
 <form class="text-center" action="{{ url_for('edit', id=task.id) }}" method="post">
-    <input type="text" name="content" value="{{ task.content }}" required>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="task-edit-group">
+        <input type="text" name="content" value="{{ task.content }}" required>
+    </label>
     <button type="submit" class="action-btn update-btn">更新</button>
 </form>
 <br>

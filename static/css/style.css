@@ -79,6 +79,7 @@ body {
     font-size: 14px;
 }
 
+/*まとめて完了ボタンのスタイル*/
 .bulk-success-btn {
     background: rgba(143, 188, 143, 0.9);
     color: white;
@@ -104,6 +105,7 @@ body {
     box-shadow: none;
 }
 
+/*まとめて削除ボタンのスタイル*/
 .bulk-delete-btn {
     background: rgba(220, 53, 69, 0.9);
     color: white;
@@ -179,10 +181,17 @@ body {
     transition: opacity 0.3s ease;
 }
 
+.inline-form {
+    display: inline;
+}
+
 .todo-item:hover .todo-actions {
     opacity: 1;
 }
 
+/*
+ボタンエリア
+ */
 .action-btn {
     background: none;
     border: none;
@@ -243,6 +252,38 @@ body {
 .success-btn:hover {
     background-color: #799979;
     transform: translateY(-1px);
+}
+
+/* 完了済みタスクのスタイル */
+.task-item.completed {
+    background-color: #f0f0f0;
+    opacity: 0.8;
+}
+
+.task-item.completed .task-text {
+    text-decoration: line-through;
+    color: #888;
+}
+
+.completed-badge {
+    background-color: #28a745;
+    color: white;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 0.9em;
+    margin-left: 10px;
+}
+
+.back-link {
+    text-align: center;
+    margin: 20px 0;
+}
+
+.task-date {
+    font-size: 0.85em;
+    font-weight: bold;
+    color: #666;
+    margin-top: 5px;
 }
 
 .empty-state {

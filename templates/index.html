@@ -5,8 +5,9 @@
     <h1 class="text-center">TODOリスト</h1>
     <!-- 新しいタスク追加フォーム -->
     <form class="text-center" action="/" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label class="task-input-group">
-            <input type="text" name="content" class="task-input-field" placeholder="新しいタスクを入力..." required>
+            <input type="text" name="content" class="task-input-field" placeholder="new tasks" required>
         </label>
         <button type="submit" class="action-btn add-btn">追加</button>
     </form>
@@ -40,13 +41,15 @@
             </label>
             <span class="todo-content">{{ todo.content }}</span>
             <div class="todo-actions">
-                <form style="display:inline;" action="{{ url_for('delete', id=todo.id)}}" method="post"
-                      onsubmit="return confirmIndividualDelete(e, '{{ todo.content|e }}')">
+                <form class="inline-form" action="{{ url_for('success', id=todo.id)}}" method="post"
+                      onsubmit="return confirmIndividualComplete(event, '{{ todo.content|e }}', '{{ url_for('success', id=todo.id) }}');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="action-btn success-btn">完了</button>
                 </form>
                 <a href="{{ url_for('edit', id=todo.id) }}" class="action-btn edit-btn">編集</a>
-                <form style="display:inline;" action="{{ url_for('delete', id=todo.id)}}" method="post"
-                      onsubmit="return confirmIndividualDelete(e, '{{ todo.content|e }}')">
+                <form class="inline-form" action="{{ url_for('delete', id=todo.id)}}" method="post"
+                      onsubmit="return confirmIndividualDelete(event, '{{ todo.content|e }}', '{{ url_for('delete', id=todo.id) }}');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="action-btn delete-btn">削除</button>
                 </form>
             </div>

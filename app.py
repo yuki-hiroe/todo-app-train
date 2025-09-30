@@ -1,5 +1,6 @@
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
 from flask_cors import CORS
+from flask_wtf.csrf import CSRFProtect
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from datetime import datetime
@@ -7,10 +8,15 @@ import os
 
 app = Flask(__name__)
 
-# SQLAlchemyの設定
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///site.db"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-app.config["SECRET_KEY"] = os.urandom(32)
+app.config["SECRET_KEY"] = os.environ.get('SECRET_KEY', 'dev-secret-key-change-in-production')
+csrf = CSRFProtect(app)
+
+# CORSの初期化
+CORS(app)
+
+# SQLAlchemyの設定
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 
@@ -23,7 +29,7 @@ class Todo(db.Model):
     content = db.Column(db.String(200), nullable=False)
     date_created = db.Column(db.DateTime, default=datetime.now(), nullable=False)
     is_completed = db.Column(db.Boolean, nullable=False, default=False)
-    date_completed = db.Column(db.DateTime, default=datetime.now(), nullable=False)
+    date_completed = db.Column(db.DateTime, nullable=True)
 
     def __repr__(self):
         return f"{self.content}"  # ✅ 修正
@@ -123,13 +129,14 @@ def success(id):
         print(f"完了対象:ID={id}, Content={todo.content}")
 
         db.session.commit()
-
-        return jsonify({"message": f"タスク '{todo.content}' を完了にしました。"}), 200
+        flash(f"タスク「{todo.content}」を完了しました", "success")
+        return redirect(url_for('complete'))  # 完了一覧ページへ
 
     except Exception as e:
         db.session.rollback()
-        print(f"登録エラー: {e}")
-        return jsonify({"error": "サーバー内部で完了処理エラーが発生しました。"}), 500
+        flash("完了処理に失敗しました", "error")
+        print(f"完了処理エラー: {e}")
+        return redirect(url_for('index'))
 
 @app.route('/success-selected', methods=['POST'])
 def success_selected():
@@ -152,7 +159,7 @@ def success_selected():
                 # is_completedをTrueに設定
                 Todo.is_completed: True,
                 # date_completedに現在時刻を記録
-                Todo.date_completed: datetime.now()
+                Todo.date_completed: datetime.utcnow()
             },
             synchronize_session=False
         )
@@ -165,6 +172,14 @@ def success_selected():
         print(f"一括登録エラー: {e}")
         return jsonify({"error": "サーバー内部で完了処理エラーが発生しました。"}), 500
 
+# 完了したタスク一覧ページ
+@app.route('/complete', methods=['GET', 'POST'])
+def complete_list():
+    completed_todos = Todo.query.filter_by(is_completed=True).all()
+    return render_template('complete.html', tasks=completed_todos)
+
+
+
 @app.route("/edit/<int:id>", methods=["GET", "POST"])
 def edit(id):
     """TODOアイテムを編集"""
@@ -175,15 +190,16 @@ def edit(id):
 
         try:
             db.session.commit()
-            return jsonify({"message": f"タスク {id} を編集しました。"}), 200
+            flash(f"タスク「{task.content}」を更新しました", "success")
+            return redirect(url_for('index'))
         except Exception as e:
             db.session.rollback()  # ✅ ロールバック追加
+            flash("更新に失敗しました", "error")
             print(f"更新エラー: {e}")
-            return jsonify({"error": "サーバー内部で編集処理エラーが発生しました。"}), 500
+            return redirect(url_for('edit', id=id))
     else:
         return render_template("edit.html", task=task)
 
 
 if __name__ == "__main__":
     app.run(debug=True)
-    CORS(app)

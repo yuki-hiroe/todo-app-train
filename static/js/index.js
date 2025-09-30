@@ -36,6 +36,13 @@ function successSelected() {
     }
     // 2. FormDataを作成し、チェックボックスの情報を手動でセット
     const formData = new FormData();
+
+    const csrfToken = getCsrfToken();
+    if (!csrfToken) {
+        alert('CSRFトークンが取得できませんでした');
+        return false;
+    }
+
     selectedIds.forEach(id => {
         // Flaskの request.form.getlist('selected_todos') が受け取れるようにする
         formData.append('selected_todos', id);
@@ -43,20 +50,84 @@ function successSelected() {
     // 3. Fetch APIでサーバーに非同期送信
     fetch(SUCCESS_SELECTED_URL, {
         method: 'POST',
-        body: formData
+        body: formData,
+        headers: {
+            'X-CSRFToken': getCsrfToken()
+        },
+        credentials: 'same-origin'
+    })
+        .then(response => {
+            if (response.ok) {
+                // 成功したらページをリロードして、Flaskのフラッシュメッセージを再表示させる
+                window.location.href='/complete';
+            } else {
+                alert('完了中にエラーが発生しました。');
+            }
+        })
+        .catch(error => {
+            console.error('通信エラー:', error);
+            alert('ネットワーク接続を確認してください。' + error.message);
+        });
+}
+
+// CSRFトークンを取得する関数
+function getCsrfToken() {
+    const token = document.querySelector('meta[name="csrf-token"]');
+    if (!token) {
+        console.error('CSRFトークンが見つかりません');
+        return null
+    }
+    const content = token.content || token.getAttribute('content');
+    console.log('取得したCSRFトークン:', content);
+    return content;
+}
+
+// 個別登録の確認処理
+function confirmIndividualComplete(event, taskContent, url) {
+    // フォームのデフォルト動作を防止
+    event.preventDefault();
+    console.log('完了ボタンが押されました');
+
+    const shortContent = taskContent.length > 30 ? taskContent.substring(0, 30) + '...' : taskContent;
+    const message = `以下のタスクを完了しますか？\n\n${shortContent}`;
+
+    if (!confirm(message)) {
+        // キャンセルされたら何もしない
+        return false;
+    }
+
+    const csrfToken = getCsrfToken();
+    if (!csrfToken) {
+        alert('CSRFトークンが取得できませんでした');
+        return false;
+    }
+
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCsrfToken()
+        },
+        credentials: 'same-origin'
     })
     .then(response => {
+        // サーバー側が200 OKを出したら
         if (response.ok) {
-            // 成功したらページをリロードして、Flaskのフラッシュメッセージを再表示させる
-            window.location.reload();
+            // 成功メッセージは無視し、ページをリロードして最新状態を表示
+            window.location.href='/complete';
         } else {
-            alert('完了中にエラーが発生しました。');
+            // エラーの場合はJSON応答をパースしてアラート
+            response.json().then(data => {
+                alert('削除エラー: ' + (data.error || '不明なエラー'));
+            }).catch(() => {
+                alert('完了エラー: ステータス ' + response.status);
+            });
         }
     })
     .catch(error => {
         console.error('通信エラー:', error);
-        alert('ネットワーク接続を確認してください。');
+        alert('ネットワークエラーが発生しました' + error.message)
     });
+
 }
 
 /* タスクをまとめて削除する */
@@ -89,6 +160,13 @@ function deleteSelected() {
     }
     // 2. FormDataを作成し、チェックボックスの情報を手動でセット
     const formData = new FormData();
+
+    const csrfToken = getCsrfToken();
+    if (!csrfToken) {
+        alert('CSRFトークンが取得できませんでした');
+        return false;
+    }
+
     selectedIds.forEach(id => {
         // Flaskの request.form.getlist('selected_todos') が受け取れるようにする
         formData.append('selected_todos', id);
@@ -96,7 +174,11 @@ function deleteSelected() {
     // 3. Fetch APIでサーバーに非同期送信
     fetch(DELETE_SELECTED_URL, {
         method: 'POST',
-        body: formData
+        body: formData,
+        headers: {
+            'X-CSRFToken': getCsrfToken()
+        },
+        credentials: 'same-origin'
     })
     .then(response => {
         if (response.ok) {
@@ -113,15 +195,51 @@ function deleteSelected() {
 }
 
 // 個別削除の確認処理
-function confirmIndividualDelete(event, taskContent) {
+function confirmIndividualDelete(event, taskContent, url) {
+    // フォームのデフォルト動作を防止
+    event.preventDefault();
+    console.log('完了ボタンが押されました');
+    console.log('タスク内容:', taskContent);
+    console.log('URL:', url);
+
     const shortContent = taskContent.length > 30 ? taskContent.substring(0, 30) + '...' : taskContent;
     const message = `以下のタスクを削除しますか？\n\n${shortContent}`;
 
     if (!confirm(message)) {
-        event.preventDefault();
+        // キャンセルされたら何もしない
         return false;
     }
-    return true;
+
+    const csrfToken = getCsrfToken();
+    if (!csrfToken) {
+        alert('CSRFトークンが取得できませんでした');
+        return false;
+    }
+
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCsrfToken()
+        },
+        credentials: 'same-origin'
+    })
+        .then(response => {
+            // サーバー側が200 OKを出したら
+            if (response.ok) {
+                // 成功メッセージは無視し、ページをリロードして最新状態を表示
+                window.location.reload();
+            } else {
+                // エラーの場合はJSON応答をパースしてアラート
+                response.json().then(data => {
+                    alert('削除エラー: ' + (data.error || '不明なエラー'));
+                });
+            }
+        })
+        .catch(error => {
+            console.error('通信エラー:', error);
+            alert('ネットワークエラーが発生しました')
+        });
+
 }
 
 // チェックボックスの状態に応じて全選択チェックボックスを更新
