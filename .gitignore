@@ -18,4 +18,4 @@ migrations/
 *.sqlite3
 
 # 環境変数ファイル
-.env
+.venv
